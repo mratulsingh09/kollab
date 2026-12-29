@@ -374,6 +374,14 @@ DNS layer is still evolving and this var may be replaced or renamed.
 These settings control the bundled browser UI served by `kollab --web-ui`.
 The WebUI uses direct private binding and a same-host engine.
 
+### KOLLAB_FRONTEND_DIST
+
+Selects a compiled frontend directory containing `index.html`. When unset, the
+server uses the source build or the packaged build. If none is available, UI
+requests receive HTTP 503; an invalid explicit selection fails startup.
+
+Default: unset
+
 ### KOLLAB_WEBUI_PORT
 
 Port for the direct-bound `kollabor-webui` server.

@@ -16,7 +16,7 @@ Visual direction and review rules: [Web UI design guide](https://github.com/koll
 | `src/kollabor_webui/server.py` | FastAPI config endpoint, Vite assets, and SPA fallback |
 | `frontend/src/` | assistant-ui React/TypeScript source |
 | `frontend/dist/` | local Vite output served by source checkouts (ignored) |
-| `src/kollabor_webui/static/` | legacy static fallback and packaged assistant-ui output |
+| `src/kollabor_webui/static/assistant/` | packaged assistant-ui output |
 
 Frontend modules share one `EngineApi` instance, keeping the engine URL and
 rotating token in sync. Concurrent 401 responses share one configuration
@@ -34,6 +34,8 @@ file as `frontend/CHANGELOG.md` for standalone source builds. A source checkout
 normally serves `frontend/dist` directly. When its source, public assets or
 changelog input is newer, startup rebuilds it; missing dependencies or a failed
 build stops startup instead of serving older output.
+If no selected, source, or packaged bundle is available, the server returns
+HTTP 503 for the UI and its assets instead of serving an obsolete client.
 
 To package the local app and PhoneLink service from one UI build, compile once
 into a fresh isolated directory with `npm --prefix packages/kollabor-webui/frontend run build -- --outDir /absolute/frontend-dist`

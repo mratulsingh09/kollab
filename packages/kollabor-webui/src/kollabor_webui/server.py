@@ -44,7 +44,6 @@ ASSISTANT_STATIC_DIR = STATIC_DIR / "assistant"
 # Python package.  The build hook copies this directory into the wheel at
 # package time, so installed applications never need the repository checkout.
 SOURCE_ASSISTANT_STATIC_DIR = PACKAGE_DIR.parents[1] / "frontend" / "dist"
-LEGACY_STATIC_DIR = STATIC_DIR
 # Headers that belong to one connection (RFC 9110 7.6.1), or that the proxy's
 # own client and server set again.
 _HOP_BY_HOP = {
@@ -544,14 +543,6 @@ def create_app(
         proxied_response.raw_headers[:] = response_headers
         return proxied_response
 
-    # Keep the legacy entrypoint available while the assistant-ui app rolls out.
-    # Existing bookmarks and scripts may still request /app.js directly.
-    @app.get("/app.js")
-    async def script():
-        return FileResponse(
-            LEGACY_STATIC_DIR / "app.js", media_type="application/javascript"
-        )
-
     async def page(directory: Path) -> Response:
         # Always revalidated: a cached entry page keeps loading the previous
         # build's hashed assets after a rebuild. The assets themselves can cache.
@@ -590,7 +581,9 @@ def create_app(
 
     @app.get("/")
     async def index():
-        return await page(assistant_dir or LEGACY_STATIC_DIR)
+        if assistant_dir is None:
+            return JSONResponse({"detail": "Web UI is unavailable"}, status_code=503)
+        return await page(assistant_dir)
 
     @app.get("/plugins/{plugin_id}/web/{asset_path:path}")
     async def plugin_asset(plugin_id: str, asset_path: str, request: Request):
@@ -730,8 +723,7 @@ def create_app(
 
         Vite emits relative asset URLs, so this route intentionally handles
         arbitrary nested paths (for example ``assets/index-<hash>.js``).  A
-        missing path is an SPA navigation when assistant-ui is installed; the
-        legacy index remains the fallback for Python-only/old installations.
+        missing path is an SPA navigation when assistant-ui is installed.
         """
 
         if assistant_dir is not None:
@@ -743,9 +735,6 @@ def create_app(
                 return FileResponse(asset, headers=headers)
             return await page(assistant_dir)
 
-        asset = _safe_asset(LEGACY_STATIC_DIR, asset_path)
-        if asset is not None:
-            return FileResponse(asset)
-        return await page(LEGACY_STATIC_DIR)
+        return JSONResponse({"detail": "Web UI is unavailable"}, status_code=503)
 
     return app
