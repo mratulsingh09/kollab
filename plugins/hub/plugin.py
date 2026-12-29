@@ -14456,6 +14456,10 @@ class HubPlugin(BasePlugin):
             )
         if op == "offer":
             return await self._run_connect_enrollment_offer(str(args.get("domain", "")))
+        if op == "enroll":
+            return await self._run_connect_enrollment(args.get("domain"), args.get("code"))
+        if op == "enroll_status":
+            return await self._connect_enrollment_status(args.get("receipt_id"))
         if op in ("halt_snapshot", "halt_members", "halt_act"):
             # The halt panels' three context methods (plugins/hub/halt_context.py).
             relay = self._relay_agent
@@ -14943,6 +14947,13 @@ class HubPlugin(BasePlugin):
             if self._identity is None or self._rpc_server is None:
                 return {"error": "connect enrollment is unavailable"}
             await self._start_relay_agent()
+            path = self._connect_owner_socket()
+            if path:
+                return await AgentMessenger.request_connect_proxy(
+                    path, "enroll", {"domain": domain, "code": code}, timeout=90
+                )
+            if self._relay_owned_elsewhere():
+                return failed
             enroll = getattr(self._relay_agent, "enroll_device", None)
             if enroll is None:
                 return {"error": "connect enrollment is unavailable"}
@@ -15013,6 +15024,13 @@ class HubPlugin(BasePlugin):
         used, or the relay refused); an unknown receipt raises, because the
         daemon cannot say what became of a request it no longer tracks.
         """
+        path = self._connect_owner_socket()
+        if path:
+            return await AgentMessenger.request_connect_proxy(
+                path, "enroll_status", {"receipt_id": receipt_id}
+            )
+        if self._relay_owned_elsewhere():
+            raise ValueError("connect request status is unavailable")
         task = self.__dict__.get("_connect_joins", {}).get(receipt_id)
         if task is None:
             raise ValueError("connect request is not tracked")

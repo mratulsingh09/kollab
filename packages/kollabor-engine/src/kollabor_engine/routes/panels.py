@@ -266,13 +266,14 @@ async def _poll(check, limit: float):
 
 
 async def _use_computer_network(session: EngineSession, owner_id: str) -> Dict[str, Any]:
-    if session.session_id in _joining:
+    folder = os.path.realpath(_folder(session))
+    if folder in _joining:
         return error_result("This folder is already joining a network.")
-    _joining.add(session.session_id)
+    _joining.add(folder)
     try:
         return await _join_computer_network(session, owner_id)
     finally:
-        _joining.discard(session.session_id)
+        _joining.discard(folder)
 
 
 async def _join_computer_network(session: EngineSession, owner_id: str) -> Dict[str, Any]:

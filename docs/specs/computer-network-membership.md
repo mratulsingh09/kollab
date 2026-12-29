@@ -112,13 +112,16 @@ Owner: `packages/kollabor-engine/src/kollabor_engine/routes/panels.py`.
   runs, all in the engine process:
   1. `owner.state.hub_enrollment_offer(domain)`: a one-device offer on the
      folder that holds the network.
-  2. `S.state.hub_enroll(domain, code)`: this folder submits it. The code
-     stays in memory: never in a response, log, event or chat.
+  2. `S.state.hub_enroll(domain, code)`: this folder submits it through its
+     relay owner, even when the selected chat does not own the relay. The code
+     stays in private local RPC and memory: never in a response, log, event or chat.
   3. Poll `owner.state.hub_connect_snapshot()` (0.5 s, 20 s at most) for the
      request whose `offer_id` equals the offer's, then
      `owner.state.hub_connect_decide(enrollment_id, "accept")`.
-  4. Poll `S.state.hub_enroll_status(receipt)` (0.5 s, 30 s at most) until
-     `approved`, then answer with the refreshed panel.
+  4. Poll `S.state.hub_enroll_status(receipt)` through the same relay owner
+     (0.5 s, 30 s at most) until `approved`, then answer with the refreshed panel.
+     If the owner changes and the receipt is unavailable, fail without submitting
+     another request. Only one join per folder can run at a time across its chats.
 - The person's click in this folder is the human acceptance the pairing spec
   requires (`agent-device-pairing.md`): same person, same machine. The offer is
   the panel's ordinary one-device offer (no profile, no credential).
